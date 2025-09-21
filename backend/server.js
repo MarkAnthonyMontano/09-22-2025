@@ -1968,6 +1968,76 @@ app.put("/api/person/:id", async (req, res) => {
     res.status(500).json({ error: "Database error" });
   }
 });
+app.post("/api/person/import", upload.single("file"), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: "No file uploaded" });
+    }
+
+    const workbook = XLSX.read(req.file.buffer, { type: "buffer" });
+    const sheetName = workbook.SheetNames[0];
+    const rawRows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1 });
+
+    // Skip the first row (header) → start at index 1
+    const dataRows = rawRows.slice(1);
+
+    console.log("👉 First actual row:", dataRows[0]); // Debugging
+
+    let insertedCount = 0;
+
+    for (const row of dataRows) {
+      if (!row[0]) continue; // skip empty rows
+
+      const newPerson = {
+        student_number: row[0] || "",          // Student Number
+        last_name: row[1] || "",               // Last Name
+        first_name: row[2] || "",              // First Name
+        middle_name: row[3] || "",             // Middle Name
+        extension: row[4] || "",               // Extension Name
+        lrnNumber: row[5] || "",               // Learner Reference Number
+        program: row[6] || "",                 // Course
+        academicProgram: row[7] || "",         // Course Description
+        yearLevel: row[8] || "",               // YearLevel
+        program2: row[9] || "",                // Section
+        birthOfDate: row[10] || null,          // Date of Birth
+        birthPlace: row[11] || "",             // Place of Birth
+        gender: row[12] || "",                 // Gender
+        civilStatus: row[13] || "",            // Civil Status
+        citizenship: row[15] || "",            // Nationality
+        religion: row[16] || "",               // Religion
+        presentStreet: row[17] || "",          // Residential Address
+        presentZipCode: row[20] || "",         // Zip Code
+        presentProvince: row[21] || "",        // Province
+        cellphoneNumber: row[22] || "",        // Cell #
+        emailAddress: row[23] || "",           // Email Address
+        presentDswdHouseholdNumber: row[24] || "", // DSWD Household#
+        father_family_name: row[37] || "",     // Father Name
+        mother_family_name: row[46] || "",     // Mother Name
+        guardian_family_name: row[61] || "",   // Guardian Name
+        annual_income: row[60] || "",          // Family Annual Income
+        height: row[67] || "",                 // Height
+        weight: row[68] || "",                 // Weight
+        allergies: row[72] || "",              // Allergies
+        smokingCigarette: row[80] === "Yes" ? 1 : 0, // Do you Smoke?
+        alcoholDrinking: row[81] === "Yes" ? 1 : 0,  // Do you Drink Liquor?
+        remarks: row[76] || "",                // Talents
+        created_at: new Date(),
+      };
+
+      await db3.query(`INSERT INTO person_table SET ?`, [newPerson]);
+      insertedCount++;
+    }
+
+    res.json({
+      success: true,
+      message: `Excel import done ✅ Inserted: ${insertedCount}`
+    });
+  } catch (err) {
+    console.error("❌ Import error:", err);
+    res.status(500).json({ error: "Failed to import Excel" });
+  }
+});
+
 
 // GET for Dashboard1
 app.get("/api/dashboard1/:id", checkStepAccess(1), async (req, res) => {
@@ -2716,7 +2786,7 @@ UNION ALL
         from: `"EARIST OTP Verification" <${process.env.EMAIL_USER}>`,
         to: user.email,
         subject: "Your EARIST OTP Code",
-        text: `Your OTP is: ${otp} (Valid for 1 minute)`,
+        text: `Your OTP is: ${otp} (Valid for 5 minutes)`,
       });
     } catch (err) {
       console.error("⚠️ Failed to send OTP email:", err.message);
@@ -9410,6 +9480,51 @@ app.put("/api/interview_applicants/accept-top", async (req, res) => {
   } catch (err) {
     console.error("Error accepting top applicants:", err);
     res.status(500).json({ message: "Server error" });
+  }
+});
+
+
+app.get("/api/college/persons", async (req, res) => {
+  try {
+    // STEP 1: Get all eligible persons (from ENROLLMENT DB)
+    const [persons] = await db.execute(`
+      SELECT p.*, SUBSTRING(a.applicant_number, 5, 1) AS middle_code
+      FROM admission.person_table p
+      JOIN admission.person_status_table ps ON p.person_id = ps.person_id
+      LEFT JOIN admission.applicant_numbering_table AS a
+        ON p.person_id = a.person_id
+      WHERE ps.student_registration_status = 0
+      AND p.person_id NOT IN (SELECT person_id FROM enrollment.student_numbering_table)
+    `);
+
+    if (persons.length === 0) return res.json([]);
+
+    const personIds = persons.map(p => p.person_id);
+
+    // STEP 2: Get all applicant numbers for those person_ids (from ADMISSION DB)
+    const [applicantNumbers] = await db.query(`
+      SELECT applicant_number, person_id 
+      FROM applicant_numbering_table 
+      WHERE person_id IN (?)
+    `, [personIds]);
+
+    // Create a quick lookup map
+    const applicantMap = {};
+    for (let row of applicantNumbers) {
+      applicantMap[row.person_id] = row.applicant_number;
+    }
+
+    // STEP 3: Merge applicant_number into each person object
+    const merged = persons.map(person => ({
+      ...person,
+      applicant_number: applicantMap[person.person_id] || null
+    }));
+
+    res.json(merged);
+
+  } catch (err) {
+    console.error("❌ Error merging person + applicant ID:", err);
+    res.status(500).send("Server error");
   }
 });
 

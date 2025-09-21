@@ -42,6 +42,7 @@ import SystemDashboardPanel from './pages/SystemDashboard';
 import DepartmentManagement from './pages/DepartmentDashboard';
 import HistoryLogs from './pages/HistoryLogs';
 import StudentNumbering from './components/StudentNumbering';
+import StudentNumberingPerCollege from './components/StudentNumberingPerCollege';
 import CourseTagging from './components/CourseTagging';
 import ChangeGradingPeriod from './components/ChangeYearGradPer';
 import AccountDashboard from './pages/AccountDashboard';
@@ -216,6 +217,7 @@ function App() {
               <Route path="/system_dashboard" element={<ProtectedRoute><SystemDashboardPanel /></ProtectedRoute>} />
               <Route path="/account_dashboard" element={<ProtectedRoute><AccountDashboard /></ProtectedRoute>} />
               <Route path="/student_numbering" element={<ProtectedRoute><StudentNumbering /></ProtectedRoute>} />
+               <Route path="/student_numbering_per_college" element={<ProtectedRoute><StudentNumberingPerCollege /></ProtectedRoute>} />
               <Route path="/course_tagging" element={<ProtectedRoute><CourseTagging /></ProtectedRoute>} />
               <Route path="/schedule_checker/:dprtmnt_id" element={<ProtectedRoute><ScheduleChecker /></ProtectedRoute>} />
               <Route path="/change_grade_period" element={<ProtectedRoute><ChangeGradingPeriod /></ProtectedRoute>} />

@@ -19,6 +19,8 @@ import { useNavigate } from 'react-router-dom';
 import Search from '@mui/icons-material/Search';
 import { motion } from "framer-motion";
 import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
+import { FaFileExcel } from "react-icons/fa";
+
 
 const SuperAdminDashboard1 = () => {
     const navigate = useNavigate();
@@ -505,12 +507,12 @@ const SuperAdminDashboard1 = () => {
 
 
     const links = [
-          { to: `/admin_ecat_application_form?person_id=${userID}`, label: "ECAT Application Form" },
-    { to: `/admission_form_process?person_id=${userID}`, label: "Admission Form Process" },
-    { to: `/admin_personal_data_form?person_id=${userID}`, label: "Personal Data Form" },
-    { to: `/admin_office_of_the_registrar?person_id=${userID}`, label: "Application For EARIST College Admission" },
-    { to: `/admission_services?person_id=${userID}`, label: "Application/Student Satisfactory Survey" },
-    { to: `/admission_services?person_id=${userID}`, label: "Examination Permit" },
+        { to: `/admin_ecat_application_form?person_id=${userID}`, label: "ECAT Application Form" },
+        { to: `/admission_form_process?person_id=${userID}`, label: "Admission Form Process" },
+        { to: `/admin_personal_data_form?person_id=${userID}`, label: "Personal Data Form" },
+        { to: `/admin_office_of_the_registrar?person_id=${userID}`, label: "Application For EARIST College Admission" },
+        { to: `/admission_services?person_id=${userID}`, label: "Application/Student Satisfactory Survey" },
+        { to: `/admission_services?person_id=${userID}`, label: "Examination Permit" },
     ];
 
     const [selectedPerson, setSelectedPerson] = useState(null);
@@ -561,37 +563,55 @@ const SuperAdminDashboard1 = () => {
         }
     }, [searchQuery, persons]);
 
- // 🔒 Disable right-click
-  document.addEventListener('contextmenu', (e) => e.preventDefault());
+    
+    // ✅ For Excel Import
+    const [excelFile, setExcelFile] = useState(null);
 
-  // 🔒 Block DevTools shortcuts + Ctrl+P silently
-  document.addEventListener('keydown', (e) => {
-    const isBlockedKey =
-      e.key === 'F12' || // DevTools
-      e.key === 'F11' || // Fullscreen
-      (e.ctrlKey && e.shiftKey && (e.key.toLowerCase() === 'i' || e.key.toLowerCase() === 'j')) || // Ctrl+Shift+I/J
-      (e.ctrlKey && e.key.toLowerCase() === 'u') || // Ctrl+U (View Source)
-      (e.ctrlKey && e.key.toLowerCase() === 'p');   // Ctrl+P (Print)
+    const handleExcelChange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            setExcelFile(file);
+        }
+    };
 
-    if (isBlockedKey) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-  });
+    const handleImportExcel = async () => {
+        try {
+            if (!excelFile) {
+                alert("⚠️ Please select an Excel file first.");
+                return;
+            }
 
+            const formData = new FormData();
+            formData.append("file", excelFile);
+
+            const res = await axios.post("http://localhost:5000/api/person/import", formData, {
+                headers: { "Content-Type": "multipart/form-data" },
+            });
+
+            if (res.data.success) {
+                alert("✅ Excel imported successfully!");
+                window.location.reload();
+            } else {
+                alert("❌ Failed: " + (res.data.error || "Unknown error"));
+            }
+        } catch (err) {
+            console.error("❌ Import failed:", err);
+            alert("❌ Import failed: " + (err.response?.data?.error || err.message));
+        }
+    };
 
 
     // dot not alter
     return (
         <Box sx={{ height: "calc(100vh - 150px)", overflowY: "auto", paddingRight: 1, backgroundColor: "transparent" }}>
 
-            {/* Top header: DOCUMENTS SUBMITTED + Search */}
+            {/* Top header: DOCUMENTS SUBMITTED + Search + Import */}
             <Box
                 sx={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
                     mt: 2,
                     mb: 2,
                     px: 2,
@@ -600,24 +620,70 @@ const SuperAdminDashboard1 = () => {
                 <Typography
                     variant="h4"
                     sx={{
-                        fontWeight: 'bold',
-                        color: 'maroon',
-                        fontSize: '36px',
+                        fontWeight: "bold",
+                        color: "maroon",
+                        fontSize: "36px",
                     }}
                 >
                     APPLICANT FORM
                 </Typography>
 
-                <TextField
-                    size="small"
+                {/* ✅ Right side: Search + Excel Import side by side */}
+                <Box display="flex" alignItems="center" gap={2}>
+                    <TextField
+                        size="small"
+                        placeholder="Search Applicant Name / Email / Applicant ID"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        InputProps={{ startAdornment: <Search sx={{ mr: 1 }} /> }}
+                        sx={{ width: { xs: "100%", sm: "425px" } }}
+                    />
 
-                    placeholder="Search Applicant Name / Email / Applicant ID"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    InputProps={{ startAdornment: <Search sx={{ mr: 1 }} /> }}
-                    sx={{ width: { xs: '100%', sm: '425px' }, mt: { xs: 2, sm: 0 } }}
-                />
+                    {/* Excel Import Section */}
+                    <Box display="flex" alignItems="center" gap={1}>
+                        <input
+                            type="file"
+                            accept=".xlsx,.xls"
+                            onChange={handleExcelChange}
+                            style={{ display: "none" }}
+                            id="excel-upload"
+                        />
+
+                        <button
+                            onClick={() => document.getElementById("excel-upload").click()}
+                            style={{
+                                padding: "5px 20px",
+                                border: "2px solid green",
+                                backgroundColor: "#f0fdf4",
+                                color: "green",
+                                borderRadius: "5px",
+                                cursor: "pointer",
+                                fontSize: "14px",
+                                fontWeight: "bold",
+                                height: "40px",
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "8px",
+                                userSelect: "none",
+                                width: "200px",
+                            }}
+                            type="button"
+                        >
+                            <FaFileExcel size={20} />
+                            Choose Excel
+                        </button>
+
+                        <Button
+                            onClick={handleImportExcel}
+                            variant="contained"
+                            sx={{ backgroundColor: "green", color: "white" }}
+                        >
+                            Import
+                        </Button>
+                    </Box>
+                </Box>
             </Box>
+
             {searchError && <Typography color="error">{searchError}</Typography>}
 
             <hr style={{ border: "1px solid #ccc", width: "100%" }} />

@@ -10,17 +10,23 @@ import {
   Divider,
   Stack,
   Avatar,
+  IconButton,
+  Stepper,
+  Step,
+  StepLabel,
 } from "@mui/material";
-
+import { ArrowBackIos, ArrowForwardIos } from "@mui/icons-material";
 import PersonIcon from "@mui/icons-material/Person";
 import DescriptionIcon from "@mui/icons-material/Description";
 import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 import EventIcon from "@mui/icons-material/Event";
-import SchoolIcon from "@mui/icons-material/School";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import LocalHospitalIcon from "@mui/icons-material/LocalHospital";
+import WarningAmberIcon from '@mui/icons-material/WarningAmber';
+import CheckIcon from "@mui/icons-material/Check";
 
-const ApplicantDashboard = () => {
+
+const ApplicantDashboard = (props) => {
   const [userID, setUserID] = useState("");
   const [user, setUser] = useState("");
   const [userRole, setUserRole] = useState("");
@@ -361,6 +367,101 @@ const ApplicantDashboard = () => {
     }
   };
 
+  const [date, setDate] = useState(new Date());
+
+  const days = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+
+  const year = date.getFullYear();
+  const month = date.getMonth();
+
+  // Get today's date in Manila timezone (UTC+8)
+  const now = new Date();
+  const manilaDate = new Date(
+    now.toLocaleString("en-US", { timeZone: "Asia/Manila" })
+  );
+  const today = manilaDate.getDate();
+  const thisMonth = manilaDate.getMonth();
+  const thisYear = manilaDate.getFullYear();
+
+  // First day of the month
+  const firstDay = new Date(year, month, 1).getDay();
+  // Total days in the month
+  const totalDays = new Date(year, month + 1, 0).getDate();
+
+  // Build weeks array
+  const weeks = [];
+  let currentDay = 1 - firstDay;
+
+  while (currentDay <= totalDays) {
+    const week = [];
+    for (let i = 0; i < 7; i++) {
+      if (currentDay > 0 && currentDay <= totalDays) {
+        week.push(currentDay);
+      } else {
+        week.push(null);
+      }
+      currentDay++;
+    }
+    weeks.push(week);
+  }
+
+  // Handle month navigation
+  const handlePrevMonth = () => {
+    setDate(new Date(year, month - 1, 1));
+  };
+
+  const handleNextMonth = () => {
+    setDate(new Date(year, month + 1, 1));
+  };
+
+
+  const stepIcons = {
+    0: <DescriptionIcon />,
+    1: <EventIcon />,
+    2: <AssignmentTurnedInIcon />,
+    3: <CheckCircleIcon />,
+    4: <LocalHospitalIcon />,
+    5: <PersonIcon />,
+  };
+
+  const activeStep = 0; // you can set this dynamically
+  const interview = person?.interview || null;
+  const medical = person?.medical || {};
+
+
+  const { active, completed, icon } = props; // <-- props are defined here
+  const IconComponent = stepIcons[icon - 1]; // MUI passes `icon` as 1-based index
+
+
+  const steps = [
+    "Documents Submitted",
+    "Admission Entrance Exam",
+    "Interview Schedule Qualifying Exam",
+    "College Approval",
+    "Medical Submitted",
+    "Applicant Status",
+  ];
+
+  const [holidays, setHolidays] = useState({});
+
+  useEffect(() => {
+    const fetchHolidays = async () => {
+      try {
+        const res = await axios.get(`https://date.nager.at/api/v3/PublicHolidays/${year}/PH`);
+        const lookup = {};
+        res.data.forEach(h => {
+          lookup[h.date] = h;
+        });
+        setHolidays(lookup);
+      } catch (err) {
+        console.error("❌ Failed to fetch PH holidays:", err);
+        setHolidays({});
+      }
+    };
+
+    fetchHolidays();
+  }, [year]);  // 👈 refetch when year changes
+
 
 
   return (
@@ -373,26 +474,17 @@ const ApplicantDashboard = () => {
         overflowY: "auto",
       }}
     >
-      {/* Header */}
-      <Typography variant="h4" fontWeight={600} gutterBottom>
-        Applicant Dashboard
-      </Typography>
-      <Typography
-        variant="body2"
-        color="text.secondary"
-        sx={{ marginBottom: "1rem" }}
-        gutterBottom
-      >
-        Date: {formattedDate}
-      </Typography>
+
+
 
       <Grid container spacing={3}>
         {/* Applicant Information */}
         <Grid item xs={12}>
           <Card
             sx={{
-              borderRadius: 3,
+              border: "2px solid maroon",
               boxShadow: 3,
+              height: "135px",
               marginLeft: "10px",
               p: 2,
               transition: "transform 0.3s ease, box-shadow 0.3s ease",
@@ -403,488 +495,582 @@ const ApplicantDashboard = () => {
             }}
           >
             <CardContent>
-              <Stack direction="row" alignItems="center" spacing={2} mb={2}>
-                {!person?.profile_img ? (
-                  <PersonIcon sx={{ color: "maroon" }} fontSize="large" />
-                ) : (
-                  <Avatar
-                    src={`http://localhost:5000/uploads/${person.profile_img}`}
-                    sx={{ width: 70, height: 70 }}
-                  />
-                )}
-                <Box>
-                  <Typography variant="h5" fontWeight={600}>
-                    {person.last_name?.toUpperCase()}, {person.first_name}{" "}
-                    {person.middle_name} {person.extension}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    Applicant ID: {applicantID || "N/A"}
-                  </Typography>
-                </Box>
-              </Stack>
-              <Divider sx={{ mb: 2 }} />
-              <Typography variant="subtitle2" color="text.secondary">
-                Application Status
-              </Typography>
-              <Typography style={{ color: "maroon", fontWeight: "bold" }} >
-                {allRequirementsCompleted
-                  ? "Your application is registered."
-                  : "Please complete all required documents to register your application."}
-              </Typography>
-            </CardContent>
-          </Card>
-        </Grid>
-
-
-        <Grid item xs={12}>
-          <Card
-            sx={{
-              borderRadius: 3,
-              marginLeft: "10px",
-              boxShadow: 3,
-              p: 2,
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "center",
-            }}
-          >
-            <CardContent sx={{ textAlign: "center" }}>
-              <Typography variant="h6" gutterBottom>
-                Application Form
-              </Typography>
-              <button
-                style={{
-                  padding: "10px 20px",
-                  backgroundColor: "maroon",
-                  color: "white",
-                  border: "none",
-                  borderRadius: "8px",
-                  cursor: "pointer",
-                  marginTop: "10px",
-                }}
-                onClick={() => {
-                  // 🔑 generate random keys if not already set
-                  if (!localStorage.getItem("dashboardKeys")) {
-                    const generateKey = () =>
-                      Math.random().toString(36).substring(2, 10);
-
-                    const dashboardKeys = {
-                      step1: generateKey(),
-                      step2: generateKey(),
-                      step3: generateKey(),
-                      step4: generateKey(),
-                      step5: generateKey(),
-                    };
-
-                    localStorage.setItem(
-                      "dashboardKeys",
-                      JSON.stringify(dashboardKeys)
-                    );
-                  }
-
-                  const keys = JSON.parse(localStorage.getItem("dashboardKeys"));
-                  window.location.href = `/dashboard/${keys.step1}`;
-                }}
+              {/* Wrap in row: left (avatar+info) | right (date) */}
+              <Stack
+                direction="row"
+                justifyContent="space-between"
+                alignItems="center"
               >
-                Start Application
-              </button>
-            </CardContent>
-          </Card>
-        </Grid>
+                {/* Left side */}
+                <Stack direction="row" alignItems="center" spacing={2}>
+                  {!person?.profile_img ? (
+                    <PersonIcon sx={{ color: "maroon" }} fontSize="large" />
+                  ) : (
+                    <Avatar
+                      src={`http://localhost:5000/uploads/${person.profile_img}`}
+                      sx={{ width: 80, height: 80 }}
+                    />
+                  )}
 
-
-
-        <Grid container spacing={3} alignItems="stretch">
-          {/* Document Submitted */}
-          <Grid item xs={12} md={4} mt={2}>
-            <Card
-              sx={{
-                borderRadius: 3,
-                marginLeft: "35px",
-                boxShadow: 3,
-                p: 2,
-                height: "100%", // 👈 fill height
-                display: "flex",
-                flexDirection: "column",
-                transition: "transform 0.3s ease, box-shadow 0.3s ease",
-                "&:hover": {
-                  transform: "scale(1.05)",
-                  boxShadow: 6,
-                },
-              }}
-            >
-              <CardContent sx={{ textAlign: "center", flexGrow: 1 }}>
-                <DescriptionIcon sx={{ color: "maroon" }} fontSize="large" />
-                <Typography variant="h6" gutterBottom sx={{ mt: 1 }}>
-                  Document Submitted
-                </Typography>
-
-                {person?.document_status === "Documents Verified & ECAT" ? (
-                  <Typography
-                    variant="body2"
-                    sx={{ fontWeight: "bold", color: "green", textAlign: "left" }}
-                  >
-                    ✅ Your documents have been verified. <br />
-                    ECAT Examination Permit has been issued.
-                  </Typography>
-                ) : (
-                  <Typography
-                    variant="body2"
-                    sx={{ fontWeight: "bold", color: "gray" }}
-                  >
-                    Status: Pending
-                  </Typography>
-                )}
-              </CardContent>
-            </Card>
-          </Grid>
-
-          {/* Admission / Entrance Exam */}
-          <Grid item xs={12} md={4} mt={2}>
-            <Card
-              sx={{
-                borderRadius: 3,
-                boxShadow: 3,
-                p: 2,
-                height: "100%",
-                display: "flex",
-                flexDirection: "column",
-                transition: "transform 0.3s ease, box-shadow 0.3s ease",
-                "&:hover": {
-                  transform: "scale(1.05)",
-                  boxShadow: 6,
-                },
-              }}
-            >
-              <CardContent sx={{ textAlign: "center", flexGrow: 1 }}>
-                <AssignmentTurnedInIcon sx={{ color: "maroon" }} fontSize="large" />
-                <Typography variant="h6" gutterBottom sx={{ mt: 1 }}>
-                  Admission / Entrance Exam
-                </Typography>
-
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                  Check schedule and results of your exam.
-                </Typography>
-
-                {/* Phase handling here (same as your original) */}
-                {!hasSchedule && !hasScores && (
-                  <Typography
-                    variant="body2"
-                    sx={{ fontWeight: "bold", color: "gray" }}
-                  >
-                    ⏳ Status: Pending
-                  </Typography>
-                )}
-
-                {hasSchedule && (
-                  <>
-                    <Divider sx={{ my: 1 }} />
-                    <Typography variant="body2" sx={{ fontWeight: "bold", color: "maroon", textAlign:"left" }}>
-                      👨‍🏫 Proctor: {proctor?.proctor || "TBA"}
+                  <Box>
+                    <Typography variant="h5" fontWeight={600}>
+                      Welcome,&nbsp;
+                      {person.last_name?.toUpperCase()}, {person.first_name}{" "}
+                      {person.middle_name} {person.extension}
                     </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: "bold", color: "maroon", textAlign:"left" }}>
-                      📅 Date: {proctor?.day_description || "TBA"}
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: "bold", color: "maroon" , textAlign:"left"}}>
-                      🏫 Building: {proctor?.building_description || "TBA"}
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: "bold", color: "maroon" , textAlign:"left"}}>
-                      🏷️ Room No: {proctor?.room_description || "TBA"}
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: "bold", color: "maroon", textAlign:"left" }}>
-                      ⏰ Time: {formatTime(proctor?.start_time)} – {formatTime(proctor?.end_time)}
-                    </Typography>
-                  </>
-                )}
-
-                {hasScores && (
-                  <Box sx={{ mt: 2, textAlign: "left" }}>
-                    <Typography variant="h6" sx={{ fontWeight: "bold", color: "maroon" }}>
-                      Entrance Exam Score:
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: "bold", color: "maroon" }}>
-                      📝 English: {examScores.english}
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: "bold", color: "maroon" }}>
-                      🔬 Science: {examScores.science}
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: "bold", color: "maroon" }}>
-                      📖 Filipino: {examScores.filipino}
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: "bold", color: "maroon" }}>
-                      ➗ Math: {examScores.math}
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: "bold", color: "maroon" }}>
-                      🧠 Abstract: {examScores.abstract}
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: "bold", color: "green" }}>
-                      ⭐ Final Rating: {examScores.final}
+                    <Typography variant="body1" color="text.secondary">
+                      Applicant ID: {applicantID || "N/A"}
                     </Typography>
                   </Box>
-                )}
-              </CardContent>
-            </Card>
-          </Grid>
+                </Stack>
 
-          {/* Interview Schedule / Qualifying Exam */}
-          <Grid item xs={12} md={4} mt={2}>
-            <Card
-              sx={{
-                borderRadius: 3,
-                boxShadow: 3,
-                p: 2,
-                height: "100%",
-                display: "flex",
-                flexDirection: "column",
-                transition: "transform 0.3s ease, box-shadow 0.3s ease",
-                "&:hover": {
-                  transform: "scale(1.05)",
-                  boxShadow: 6,
-                },
-              }}
-            >
-              <CardContent sx={{ textAlign: "center", flexGrow: 1 }}>
-                <EventIcon sx={{ color: "maroon" }} fontSize="large" />
-                <Typography variant="h6" gutterBottom sx={{ mt: 1 }}>
-                  Interview Schedule / Qualifying Exam
-                </Typography>
-
-                {/* Phase handling (same as your original) */}
-                {!interviewSchedule && !hasInterviewScores && (
-                  <Typography
-                    variant="body2"
-                    sx={{ fontWeight: "bold", color: "gray" }}
-                  >
-                    ⏳ Status: Pending
-                  </Typography>
-                )}
-
-                {interviewSchedule && (
-                  <Box sx={{ mt: 1, textAlign: "left" }}>
-                    <Typography variant="body2" sx={{ fontWeight: "bold", color: "maroon" }}>
-                      👤 Interviewer: {interviewSchedule.interviewer || "TBA"}
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: "bold", color: "maroon" }}>
-                      📅 Date: {interviewSchedule.day_description || "TBA"}
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: "bold", color: "maroon" }}>
-                      🏫 Building: {interviewSchedule.building_description || "TBA"}
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: "bold", color: "maroon" }}>
-                      🏷️ Room: {interviewSchedule.room_description || "TBA"}
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: "bold", color: "maroon" }}>
-                      ⏰ Time: {formatTime(interviewSchedule.start_time)} – {formatTime(interviewSchedule.end_time)}
-                    </Typography>
-                  </Box>
-                )}
-
-                {hasInterviewScores && (
-                  <Box sx={{ mt: 2, textAlign: "left" }}>
-                    <Typography variant="body2" sx={{ fontWeight: "bold", color: "maroon" }}>
-                      🗣 Interview Score: {qualifyingInterviewScore ?? "N/A"}
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: "bold", color: "maroon" }}>
-                      📝 Qualifying Exam Score: {qualifyingExamScore ?? "N/A"}
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: "bold", color: "maroon" }}>
-                      📊 Exam Result: {examScore ?? "N/A"}
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: "bold", color: "green" }}>
-                      📈 Total Average: {(
-                        (Number(qualifyingExamScore ?? 0) +
-                          Number(qualifyingInterviewScore ?? 0) +
-                          Number(examScore ?? 0)) / 3
-                      ).toFixed(2)}
-                    </Typography>
-                  </Box>
-                )}
-
-              </CardContent>
-            </Card>
-          </Grid>
-        </Grid>
-
-
-
-        <Grid item xs={12} md={4}>
-          <Card
-            sx={{
-              borderRadius: 3,
-              boxShadow: 3,
-              p: 2,
-              marginLeft: "10px",
-              minHeight: 220,
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "center",
-              alignItems: "center",
-              transition: "transform 0.3s ease, box-shadow 0.3s ease",
-              "&:hover": {
-                transform: "scale(1.05)",
-                boxShadow: 6,
-              },
-            }}
-          >
-            <CardContent sx={{ textAlign: "center" }}>
-              <CheckCircleIcon sx={{ color: "maroon" }} fontSize="large" />
-              <Typography variant="h6" gutterBottom sx={{ mt: 1 }}>
-                College Approval
-              </Typography>
-
-              {collegeApproval ? (
+                {/* Right side (date) */}
                 <Typography
-                  variant="body2"
-                  sx={{
-                    fontWeight: "bold",
-                    color:
-                      collegeApproval === "Accepted"
-                        ? "green"
-                        : collegeApproval === "Rejected"
-                          ? "red"
-                          : "maroon",
-                  }}
+                  variant="body3"
+                  color="#000000"
+                  sx={{ fontWeight: 500, marginTop: "-10px" }}
                 >
-                  Status: {collegeApproval}
+                  Date: {formattedDate}
                 </Typography>
-              ) : (
-                <Typography variant="body2" sx={{ fontWeight: "bold", color: "gray" }}>
-                  Status: Pending
-                </Typography>
-              )}
+              </Stack>
             </CardContent>
-
-
           </Card>
         </Grid>
-
-        <Grid item xs={12} md={4}>
-          <Card
-            sx={{
-              borderRadius: 3,
-              boxShadow: 3,
-              p: 2,
-              minHeight: 220,
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "center",
-              alignItems: "center",
-              transition: "transform 0.3s ease, box-shadow 0.3s ease",
-              "&:hover": {
-                transform: "scale(1.05)",
-                boxShadow: 6,
-              },
-            }}
-          >
-            <CardContent sx={{ textAlign: "center" }}>
-              <LocalHospitalIcon sx={{ color: "maroon" }} fontSize="large" />
-              <Typography variant="h6" gutterBottom sx={{ mt: 1 }}>
-                Medical Submitted
-              </Typography>
-              <Typography variant="body2" sx={{ fontWeight: "bold", color: "gray" }}>
-                Status: Application is on process
-              </Typography>
-
-              {medicalUploads.length === 0 ? (
-                <Typography variant="body2" sx={{ fontWeight: "bold", color: "gray" }}>
-                  Status: Pending
-                </Typography>
-              ) : (
-                medicalUploads.map((doc) => (
-                  <Box key={doc.upload_id} sx={{ mb: 1 }}>
-                    <Typography
-                      variant="body2"
+        <Grid container spacing={2} justifyContent="left" mt={2}>
+          {/* Group for Application + Upload + Notice */}
+          <Grid item>
+            <Grid container direction="column" spacing={2}>
+              {/* Row 1 - Application + Upload */}
+              <Grid item>
+                <Grid container spacing={2}>
+                  {/* Application Form */}
+                  <Grid item>
+                    <Card
                       sx={{
-                        fontWeight: "bold",
-                        color:
-                          doc.status === 1 ? "green" : doc.status === 2 ? "red" : "gray",
+                        borderRadius: 3,
+                        boxShadow: 3,
+                        p: 2,
+                        width: "300px",
+                        height: "200px",
+                        marginLeft: "35px",
+                        display: "flex",
+                        justifyContent: "center",
+                        alignItems: "center",
+                        border: "2px solid #800000",
                       }}
                     >
-                      {doc.status === 1
-                        ? "✅ Documents Verified"
-                        : doc.status === 2
-                          ? "❌ Rejected"
-                          : doc.document_status === "Documents Verified "
-                            ? "✅ Documents Verified "
-                            : ""}
+                      <CardContent sx={{ textAlign: "center" }}>
+                        <Typography variant="h6" gutterBottom>
+                          Application Form
+                        </Typography>
+                        <button
+                          style={{
+                            padding: "10px 20px",
+                            backgroundColor: "maroon",
+                            color: "white",
+                            border: "none",
+                            borderRadius: "8px",
+                            cursor: "pointer",
+                            marginTop: "10px",
+                          }}
+                          onClick={() => {
+                            if (!localStorage.getItem("dashboardKeys")) {
+                              const generateKey = () =>
+                                Math.random().toString(36).substring(2, 10);
 
-                    </Typography>
-                    {doc.remarks && (
-                      <Typography variant="body2" sx={{ color: "maroon" }}>
-                        Remarks: {doc.remarks}
-                      </Typography>
-                    )}
+                              const dashboardKeys = {
+                                step1: generateKey(),
+                                step2: generateKey(),
+                                step3: generateKey(),
+                                step4: generateKey(),
+                                step5: generateKey(),
+                              };
+
+                              localStorage.setItem(
+                                "dashboardKeys",
+                                JSON.stringify(dashboardKeys)
+                              );
+                            }
+                            const keys = JSON.parse(localStorage.getItem("dashboardKeys"));
+                            window.location.href = `/dashboard/${keys.step1}`;
+                          }}
+                        >
+                          Start Application
+                        </button>
+                      </CardContent>
+                    </Card>
+                  </Grid>
+
+                  {/* Upload Requirements */}
+                  <Grid item>
+                    <Card
+                      sx={{
+                        borderRadius: 3,
+                        boxShadow: 3,
+                        p: 2,
+                        width: "300px",
+                        height: "200px",
+                        border: "2px solid #800000",
+                        display: "flex",
+                        justifyContent: "center",
+                        alignItems: "center",
+                      }}
+                    >
+                      <CardContent sx={{ textAlign: "center" }}>
+                        <Typography variant="h6" gutterBottom>
+                          Upload Requirements
+                        </Typography>
+                      </CardContent>
+                    </Card>
+                  </Grid>
+                </Grid>
+              </Grid>
+
+              {/* Row 2 - Notice directly below */}
+              <Grid item>
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 2,
+                    p: 2,
+                    marginLeft: "35px",
+                    borderRadius: "10px",
+                    backgroundColor: "#fffaf5",
+                    border: "1px solid #6D2323",
+                    boxShadow: "0px 2px 8px rgba(0, 0, 0, 0.05)",
+                    width: "615px", // same width as the two cards together
+                  }}
+                >
+                  {/* Icon */}
+                  <Box
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      backgroundColor: "#6D2323",
+                      borderRadius: "8px",
+                      width: 50,
+                      height: 50,
+                      flexShrink: 0,
+                    }}
+                  >
+                    <WarningAmberIcon sx={{ color: "white", fontSize: 35 }} />
                   </Box>
-                ))
-              )}
-            </CardContent>
-          </Card>
+
+                  {/* Text */}
+                  <Typography sx={{ fontSize: "15px", fontFamily: "Arial" }}>
+                    <strong style={{ color: "maroon" }}>Notice:</strong>&nbsp;
+                    <Typography component="span" sx={{ color: "maroon", fontWeight: "bold" }}>
+                      {allRequirementsCompleted
+                        ? "Your application is registered."
+                        : "Please complete all required documents to register your application."}
+                    </Typography>
+                  </Typography>
+                </Box>
+              </Grid>
+            </Grid>
+          </Grid>
+
+          {/* Third Card (Announcement) */}
+          <Grid item xs="auto">
+            <Card
+              sx={{
+                borderRadius: 3,
+                marginLeft: "10px",
+                boxShadow: 3,
+                p: 2,
+                width: "390px",
+                height: "325px",
+                display: "flex",
+                border: "2px solid #800000",
+                flexDirection: "column",
+                justifyContent: "center",
+                alignItems: "center",
+                transition: "transform 0.3s ease, box-shadow 0.3s ease",
+                "&:hover": {
+                  transform: "scale(1.05)",
+                  boxShadow: 6,
+                },
+              }}
+            >
+              <CardContent>
+                <Typography sx={{ textAlign: "center" }} variant="h6" gutterBottom>
+                  Announcement
+                </Typography>
+                <Divider sx={{ mb: 2 }} />
+                <Typography variant="body2" color="text.secondary">
+                  Stay tuned for updates on admission results, schedules, and
+                  other important notices.
+                </Typography>
+              </CardContent>
+            </Card>
+          </Grid>
+
+          <Grid item xs="auto">
+            <Card
+              sx={{
+                border: "2px solid maroon",
+                marginLeft: "10px",
+                boxShadow: 3,
+                p: 2,
+                width: "425px",
+                height: "325px",
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "flex-start",
+                alignItems: "center",
+              }}
+            >
+              <CardContent sx={{ p: 0, width: "100%" }}>
+                {/* Header with month + year + arrows */}
+                <Grid
+                  container
+                  alignItems="center"
+                  justifyContent="space-between"
+                  sx={{
+                    backgroundColor: "maroon",
+                    color: "white",
+                    borderRadius: "6px 6px 0 0",
+                    padding: "4px 8px",
+                  }}
+                >
+                  <Grid item>
+                    <IconButton size="small" onClick={handlePrevMonth} sx={{ color: "white" }}>
+                      <ArrowBackIos fontSize="small" />
+                    </IconButton>
+                  </Grid>
+                  <Grid item>
+                    <Typography variant="subtitle1" sx={{ fontWeight: "bold" }}>
+                      {date.toLocaleString("default", { month: "long" })} {year}
+                    </Typography>
+                  </Grid>
+                  <Grid item>
+                    <IconButton size="small" onClick={handleNextMonth} sx={{ color: "white" }}>
+                      <ArrowForwardIos fontSize="small" />
+                    </IconButton>
+                  </Grid>
+                </Grid>
+
+                {/* Days of Week */}
+                <Divider />
+                <Grid container spacing={0.5} sx={{ mt: 1 }}>
+                  {days.map((day, idx) => (
+                    <Grid item xs key={idx}>
+                      <Typography
+                        variant="body2"
+                        align="center"
+                        sx={{ fontWeight: "bold" }}
+                      >
+                        {day}
+                      </Typography>
+                    </Grid>
+                  ))}
+                </Grid>
+
+                {/* Dates */}
+                {weeks.map((week, i) => (
+                  <Grid container spacing={0.5} key={i}>
+                    {week.map((day, j) => {
+                      if (!day) {
+                        return <Grid item xs key={j}></Grid>;
+                      }
+
+                      const isToday = day === today && month === thisMonth && year === thisYear;
+                      const dateKey = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+                      const isHoliday = holidays[dateKey];
+
+                      return (
+                        <Grid item xs key={j}>
+                          <Typography
+                            variant="body2"
+                            align="center"
+                            sx={{
+                              color: isToday ? "white" : "black",
+                              backgroundColor: isToday
+                                ? "maroon"
+                                : isHoliday
+                                  ? "#E8C999"
+                                  : "transparent",
+                              borderRadius: "50%",
+                              width: 45,
+                              height: 38,
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              fontWeight: isHoliday ? "bold" : "500",
+                              margin: "0 auto",
+                            }}
+                            title={isHoliday ? isHoliday.localName : ""}
+                          >
+                            {day}
+                          </Typography>
+                        </Grid>
+                      );
+                    })}
+                  </Grid>
+                ))}
+              </CardContent>
+            </Card>
+          </Grid>
+
         </Grid>
 
 
-        <Grid item xs={12} md={4}>
-          <Card
-            sx={{
-              borderRadius: 3,
-              boxShadow: 3,
-              p: 2,
-              minHeight: 220,
 
+        <Box sx={{ width: "100%", mt: 1 }}>
+          {/* Title */}
+          <Box
+            sx={{
               display: "flex",
-              flexDirection: "column",
               justifyContent: "center",
               alignItems: "center",
-              transition: "transform 0.3s ease, box-shadow 0.3s ease",
-              "&:hover": {
-                transform: "scale(1.05)",
-                boxShadow: 6,
+              mb: 2,
+            }}
+          >
+            <Typography sx={{ fontSize: "32px", fontWeight: "bold", color: "maroon" }}>
+              Application Progress
+            </Typography>
+          </Box>
+
+          <Stepper
+            alternativeLabel
+            activeStep={activeStep}
+            sx={{
+              "& .MuiStepConnector-root": {
+                top: "50%",                // vertically centered
+                transform: "translateY(-50%)",
+              },
+              "& .MuiStepConnector-line": {
+                borderColor: "#6D2323",
+                borderTopWidth: 3,
+                borderRadius: 8,
+                marginTop: "-15px",
+                marginLeft: "30px",        // half of circle width (60px / 2)
+                marginRight: "30px",       // same on the other side
               },
             }}
           >
-            <CardContent sx={{ textAlign: "center" }}>
-              <PersonIcon sx={{ color: "maroon" }} fontSize="large" />
-              <Typography variant="h6" gutterBottom sx={{ mt: 1 }}>
-                Applicant Status
-              </Typography>
-              <Typography variant="body2" sx={{ fontWeight: "bold", color: "gray" }}>
-                Status: Application is on process
-              </Typography>
-            </CardContent>
-          </Card>
-        </Grid>
+            {steps.map((label, index) => (
+              <Step key={index}>
+                <StepLabel
+                  StepIconComponent={(stepProps) => {
+                    const icons = [
+                      <DescriptionIcon />,
+                      <EventIcon />,
+                      <AssignmentTurnedInIcon />,
+                      <CheckCircleIcon />,
+                      <LocalHospitalIcon />,
+                      <PersonIcon />,
+                    ];
+                    const isActive = stepProps.active || stepProps.completed;
 
-        {/* Announcement */}
-        <Grid item xs={12}>
-          <Card
-            sx={{
-              borderRadius: 3,
-              marginLeft: "10px",
-              boxShadow: 3,
-              p: 2,
-              minHeight: 220, // 🔹 make them consistent height
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "center",
-              alignItems: "center",
-              transition: "transform 0.3s ease, box-shadow 0.3s ease",
-              "&:hover": {
-                transform: "scale(1.05)", // 🔹 zoom effect
-                boxShadow: 6,
-              },
-            }}
-          >
-            <CardContent>
-              <Typography sx={{ textAlign: "center" }} variant="h6" gutterBottom>
-                Announcement
-              </Typography>
-              <Divider sx={{ mb: 2 }} />
-              <Typography variant="body2" color="text.secondary">
-                Stay tuned for updates on admission results, schedules, and
-                other important notices.
-              </Typography>
-            </CardContent>
-          </Card>
-        </Grid>
+                    return (
+                      <Box
+                        sx={{
+                          width: 60,
+                          height: 60,
+                          borderRadius: "50%",
+                          backgroundColor: isActive ? "#6D2323" : "#E8C999",
+                          border: "2px solid #6D2323",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          margin: "0 auto",
+                        }}
+                      >
+                        {React.cloneElement(icons[index], {
+                          sx: { color: isActive ? "white" : "#6D2323", fontSize: 30 },
+                        })}
+                      </Box>
+                    );
+                  }}
+                >
+                  <Typography
+                    sx={{
+                      fontSize: "12px",
+                      fontWeight: "bold",
+                      color: "#6D2323",
+                      textAlign: "center",
+                    }}
+                  >
+                    {label}
+                  </Typography>
+                </StepLabel>
+              </Step>
+            ))}
+          </Stepper>
+
+          {/* Containers below each step */}
+          <Grid container justifyContent="space-between" sx={{ mt: 3 }}>
+            {steps.map((label, index) => (
+              <Grid
+                item
+                xs={2} // each step gets equal space (12/6 = 2)
+                key={index}
+                sx={{ display: "flex", justifyContent: "center" }}
+              >
+                <Box
+                  sx={{
+                    height: 350,
+                    width: "100%",        // let it stretch with grid
+                    maxWidth: 205,        // same size as before
+                    border: "2px solid maroon",
+                    borderRadius: 2,
+                    p: 2,
+                    overflowY: "auto",
+                    fontSize: "13px",
+                    color: "maroon",
+                    fontWeight: "bold",
+                    lineHeight: 1.6,
+                  }}
+                >
+                  {/* Step 1: Document Submitted */}
+                  {index === 0 && (
+                    <>
+                      {person?.document_status === "Documents Verified & ECAT"
+                        ? "✅ Your documents have been verified. ECAT Permit issued."
+                        : "⏳ Status: Pending"}
+                    </>
+                  )}
+
+                  {/* Step 2: Entrance Exam */}
+                  {index === 1 && (
+                    <>
+                      {!hasSchedule && !hasScores && "⏳ Status: Pending"}
+
+                      {hasSchedule && (
+                        <>
+                          📝 Proctor: {proctor?.proctor || "TBA"} <br />
+                          📅 Date: {proctor?.day_description || "TBA"} <br />
+                          🏢 Building: {proctor?.building_description || "TBA"} <br />
+                          🚪 Room: {proctor?.room_description || "TBA"} <br />
+                          ⏰ Time: {formatTime(proctor?.start_time)} –{" "}
+                          {formatTime(proctor?.end_time)}
+                        </>
+                      )}
+                      <br />
+                      <Divider
+                        sx={{
+                          backgroundColor: "gray",
+                         height: "0.5px",   // thickness
+                          my: 2,           // margin top & bottom
+                          borderRadius: 1, // rounded edges
+                        }}
+                      />
+
+                      {hasScores && (
+                        <>
+                          📖 English: {examScores.english} <br />
+                          🔬 Science: {examScores.science} <br />
+                          🇵🇭 Filipino: {examScores.filipino} <br />
+                          ➗ Math: {examScores.math} <br />
+                          🧩 Abstract: {examScores.abstract} <br />
+                          🏆 Final Rating: {examScores.final}
+                        </>
+                      )}
+                    </>
+                  )}
+
+                  {/* Step 3: Interview */}
+                  {/* Step 3: Interview */}
+                  {index === 2 && (
+                    <>
+                      {/* Pending */}
+                      {!interviewSchedule && !hasInterviewScores && "⏳ Status: Pending"}
+
+                      {/* Interview Schedule */}
+                      {interviewSchedule && (
+                        <>
+                          👤 Interviewer: {interviewSchedule.interviewer || "TBA"} <br />
+                          📅 Date: {interviewSchedule.day_description || "TBA"} <br />
+                          🏫 Building: {interviewSchedule.building_description || "TBA"} <br />
+                          🏷️ Room: {interviewSchedule.room_description || "TBA"} <br />
+                          ⏰ Time: {formatTime(interviewSchedule.start_time)} –{" "}
+                          {formatTime(interviewSchedule.end_time)}
+                        </>
+                      )}
+                      <br />
+                      <Divider
+                        sx={{
+                          backgroundColor: "gray",
+                          height: "0.5px",   // thickness
+                          my: 2,           // margin top & bottom
+                          borderRadius: 1, // rounded edges
+                        }}
+                      />
+
+                      {/* Interview Scores */}
+                      {hasInterviewScores && (
+                        <>
+                          🗣 Interview Score: {qualifyingInterviewScore ?? "N/A"} <br />
+                          📝 Qualifying Exam Score: {qualifyingExamScore ?? "N/A"} <br />
+                          📊 Exam Result: {examScore ?? "N/A"} <br />
+                          📈 Total Average: {(
+                            (Number(qualifyingExamScore ?? 0) +
+                              Number(qualifyingInterviewScore ?? 0) +
+                              Number(examScore ?? 0)) / 3
+                          ).toFixed(2)}
+                        </>
+                      )}
+                    </>
+                  )}
+
+
+                  {/* Step 4: College Approval */}
+                  {/* Step 4: College Approval */}
+                  {index === 3 && (
+                    <>
+                      {collegeApproval === "Accepted"
+                        ? "✅ Approved by College"
+                        : collegeApproval === "Rejected"
+                          ? "❌ Rejected by College"
+                          : "⏳ Waiting for College Decision"}
+                    </>
+                  )}
+
+
+                  {/* Step 5: Medical Submitted */}
+                  {/* Step 5: Medical Submitted */}
+                  {index === 4 && (
+                    <>
+                      {medicalUploads.length === 0
+                        ? "⏳ Pending Medical Submission"
+                        : medicalUploads.map((doc) => (
+                          <div key={doc.upload_id}>
+                            {doc.status === 1
+                              ? "✅ Documents Verified"
+                              : doc.status === 2
+                                ? "❌ Rejected"
+                                : "⏳ On Process"}
+                            {doc.remarks && ` 📝 Remarks: ${doc.remarks}`}
+                          </div>
+                        ))}
+                    </>
+                  )}
+
+
+                  {/* Step 6: Applicant Status */}
+                  {index === 5 && (
+                    <>
+                      {person?.final_status === "Accepted"
+                        ? "🎉 Congratulations! You are Accepted."
+                        : person?.final_status === "Rejected"
+                          ? "❌ Unfortunately, you were not accepted."
+                          : "⏳ Application in Progress"}
+                    </>
+                  )}
+                </Box>
+              </Grid>
+            ))}
+          </Grid>
+
+        </Box>
+
+
+
+
+
       </Grid>
     </Box>
   );

@@ -6,7 +6,7 @@ const AdmissionDashboardPanel = () => {
   return (
     <Box sx={{ height: "calc(100vh - 150px)", overflowY: "auto", paddingRight: 1, backgroundColor: "transparent" }}>
       <div className="p-2 px-10 w-full grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-      
+
         <div className="relative">
           <Link to={'/super_admin_applicant_list'}>
             <div className="bg-white p-4 border-4 rounded-lg border-solid border-maroon-500 absolute left-16 top-12 w-enough">
@@ -102,7 +102,7 @@ const AdmissionDashboardPanel = () => {
               <CollectionsBookmark className="text-maroon-500 text-2xl" />
             </div>
             <button className="bg-white text-maroon-500 border-4 rounded-lg border-solid border-maroon-500 p-4 w-80 h-32 font-medium mr-4 mt-20 ml-8 flex items-end justify-center">
-             EXAMINATION PERMIT
+              EXAMINATION PERMIT
             </button>
           </Link>
         </div>
@@ -218,6 +218,17 @@ const AdmissionDashboardPanel = () => {
             </div>
             <button className="bg-white text-maroon-500 border-4 rounded-lg border-solid border-maroon-500 p-4 w-80 h-32 font-medium mr-4 mt-20 ml-8 flex items-end justify-center">
               STUDENT NUMBERING PANEL
+            </button>
+          </Link>
+        </div>
+
+        <div className="relative">
+          <Link to={'/student_numbering_per_college'}>
+            <div className="bg-white p-4 border-4 rounded-lg border-solid border-maroon-500 absolute left-16 top-12 w-enough">
+              <CollectionsBookmark className="text-maroon-500 text-2xl" />
+            </div>
+            <button className="bg-white text-maroon-500 border-4 rounded-lg border-solid border-maroon-500 p-4 w-80 h-32 font-medium mr-4 mt-20 ml-8 flex items-end justify-center">
+              STUDENT NUMBERING PER COLLEGE
             </button>
           </Link>
         </div>

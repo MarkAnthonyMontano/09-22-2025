@@ -139,7 +139,7 @@ const LoginEnrollment = ({ setIsAuthenticated }) => {
   };
 
   const startResendTimer = () => {
-    setResendTimer(60);
+    setResendTimer(300);
     const interval = setInterval(() => {
       setResendTimer(prev => {
         if (prev <= 1) {
